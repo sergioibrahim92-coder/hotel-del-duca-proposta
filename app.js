@@ -1,36 +1,33 @@
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
-/* Hero: the real photo has holes where the blinds are. The camera goes in through the large left window. */
+/* Header height that stays on screen; pinned sections start under it */
+const top_ = $('.top'), small = matchMedia('(max-width: 800px)');
+const head = () => { const h = small.matches ? $('.floors').offsetHeight : top_.offsetHeight; root.style.setProperty('--hh', h + 'px'); root.style.setProperty('--off', top_.offsetHeight - h + 'px'); return h; };
+
+/* Hero: one blind goes up on the lit oven. Scrolling brings the photo out of the window, never larger than its real size. */
 {
-  const hero = $('.hero'), stage = $('.stage'), cams = $$('.cam'), oven = $('.oven'), up = $('.up'), ground = $('.ground'), fire = $('.fire');
-  const win = { x: 733, y: 716, w: 113, h: 122 }; let vw, vh, s, cx, cy, Z, last = 0;
+  const hero = $('.hero'), stage = $('.stage'), photo = $('.photo'), up = $('.up'), band = $('.band'), burst = $('.burst'), card = $('img', burst), win = { x: 676, y: 651, w: 114, h: 130 }; let R, B, C, last = 0;
+  if (calm) { root.classList.add('still'); hero.append(burst); }
   const lay = () => {
-    vw = stage.clientWidth; vh = stage.clientHeight; const small = vw <= 800; let x;
-    const bar = $('.bar').getBoundingClientRect().bottom - $('.top').getBoundingClientRect().top;
-    stage.style.setProperty('--ut', bar + (small ? 6 : 10) + 'px');
-    const foot = up.offsetTop + up.offsetHeight;                       // the roof ridge covers the feet of the letters
-    if (small) { s = Math.max(vw / 850, vh * .56 / 1296); x = vw / 2 - 985 * s; } else { s = vw / 1936; x = 0; }
-    let y = foot - 129 * s - (small ? 10 : vw * .024); if (y + 1296 * s < vh - (small ? 60 : 0)) { if (small) y = Math.max(y, 0); else { s = (vh - y) / 1296; x = (vw - 1936 * s) / 2; } }
-    stage.style.setProperty('--s', s); stage.style.setProperty('--x', x + 'px'); stage.style.setProperty('--y', y + 'px');
-    cx = x + win.x * s; cy = y + win.y * s; Z = Math.max(vw / (win.w * s * .9), vh / (win.h * s * .84)); draw(last);
+    const hh = head(); band.style.setProperty('--below', stage.getBoundingClientRect().top + scrollY - hh + 'px');
+    const vw = photo.clientWidth, A = photo.clientHeight, foot = up.offsetTop + up.offsetHeight, over = small.matches ? 9 : vw * .012; let s, x;
+    if (small.matches) { s = Math.max(vw / 850, (A - foot + over) / 1167); x = vw / 2 - 985 * s; } else { s = Math.max(vw / 1936, (A - foot + over) / 1167); x = Math.min(0, Math.max(vw - 1936 * s, vw / 2 - 985 * s)); if (s === vw / 1936) x = 0; }
+    const y = foot - 129 * s - over; for (const [k, v] of [['--s', s], ['--x', x + 'px'], ['--y', y + 'px']]) photo.style.setProperty(k, v);
+    if (calm) return; card.style.transform = burst.style.clipPath = ''; const b = burst.getBoundingClientRect(), c = card.getBoundingClientRect();
+    R = { x: x + win.x * s, y: y + win.y * s, w: win.w * s, h: win.h * s }; B = { w: b.width, h: b.height }; C = { x: c.left - b.left + c.width / 2, y: c.top - b.top + c.height / 2, w: c.width, h: c.height }; draw(last);
   };
   const draw = p => {
-    last = p; if (calm) return;
-    const q = clamp(p / .62), z = Z ** (q * q * (3 - 2 * q)), k = (1 - 1 / z) / (1 - 1 / Z), X = cx + (vw / 2 - cx) * k, Y = cy + (vh / 2 - cy) * k;
-    for (const c of cams) { c.style.transform = `translate(${X - cx * z}px,${Y - cy * z}px) scale(${z})`; c.style.visibility = q >= 1 ? 'hidden' : ''; c.style.willChange = q < 1 ? 'transform' : ''; }
-    const m0 = Math.max(win.h * s * 1.5 / vh, win.w * s * 1.15 / vw), m = m0 ** (1 - k), hw = win.w * s * z * .58 / m, hh = win.h * s * z * .66 / m;
-    oven.style.transform = `translate(${X - vw / 2}px,${Y - vh / 2}px) scale(${m})`;
-    oven.style.clipPath = q >= 1 ? '' : `inset(${Math.max(0, vh / 2 - hh)}px ${Math.max(0, vw / 2 - hw)}px)`;
-    ground.style.opacity = clamp(1 - q * 5); ground.style.visibility = q > .2 ? 'hidden' : ''; stage.style.setProperty('--shade', q < .5 ? 1 - q * 2 : clamp((p - .6) * 8));
-    stage.classList.toggle('in', p > .66);
+    last = p; const q = clamp(p / .55), e = q < .5 ? 4 * q ** 3 : 1 - (2 - 2 * q) ** 3 / 2, l = (a, b, k = e) => a + (b - a) * k, m = l(Math.max(R.w / C.w, R.h / C.h) * 1.04, 1), X = l(R.x + R.w / 2, C.x), Y = l(R.y + R.h / 2, C.y);
+    // first the photo grows out of the window, then the dark panel opens around it
+    const g = clamp((q - .72) / .28), k = g * g * (3 - 2 * g), t = clamp(e * 3), W = l(R.w, C.w * m, t) / 2, H = l(R.h, C.h * m, t) / 2;
+    burst.style.visibility = q > 0 ? 'visible' : 'hidden'; burst.style.opacity = clamp(q * 7);
+    burst.style.clipPath = q < 1 ? `inset(${l(Y - H, 0, k)}px ${l(B.w - X - W, 0, k)}px ${l(B.h - Y - H, 0, k)}px ${l(X - W, 0, k)}px)` : '';
+    card.style.transform = q < 1 ? `translate(${X - C.x}px,${Y - C.y}px) scale(${m})` : ''; stage.classList.toggle('in', q > .9);
   };
-  if (calm) { root.classList.add('still'); const flat = oven.cloneNode(true); flat.classList.add('flat'); flat.append(fire); hero.append(flat); }
   lay(); addEventListener('resize', lay); document.fonts.ready.then(lay); if (!calm) scene(hero, draw, true);
-  const pic = $('.front img'), go = () => requestAnimationFrame(() => stage.classList.add('open'));
-  pic.decode ? pic.decode().then(go, go) : go();
-  // Anchor for "Tavola": the moment the camera is inside
-  $$('a[href="#tavola"]').forEach(a => a.addEventListener('click', e => { if (calm) return; e.preventDefault(); glide(hero.offsetTop + (hero.offsetHeight - vh) * .8); }));
+  const pic = $('.house'), go = () => requestAnimationFrame(() => stage.classList.add('open')); pic.decode ? pic.decode().then(go, go) : go();
+  if (!calm) $$('a[href="#tavola"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); glide(hero.offsetTop + (hero.offsetHeight - innerHeight) * .8); }));
 }
 
 /* Rows that move sideways while you scroll down. Touch and reduced motion get a normal swipe. */
@@ -44,17 +41,10 @@ $$('.pan').forEach(el => {
   row.addEventListener('focusin', e => { if (span && e.target.matches(':focus-visible')) { view.scrollLeft = 0; const x = e.target.getBoundingClientRect().left - row.getBoundingClientRect().left; scrollTo(0, el.offsetTop + Math.min(span, Math.max(0, x - 200)) * .8); } });
 });
 
-/* Rooms: the blind comes down, the room changes, the blind goes up. */
+/* Menu: which floor are we on */
 {
-  const sec = $('.rooms'), pane = $('.pane'), bs = $$('.pick button'); let job;
-  bs.forEach(b => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') === 'true') return; bs.forEach(o => o.setAttribute('aria-pressed', o === b)); clearTimeout(job); pane.classList.add('shut');
-    job = setTimeout(() => { sec.classList.toggle('verde', b.dataset.room === 'verde'); job = setTimeout(() => pane.classList.remove('shut'), calm ? 0 : 120); }, calm ? 0 : 760); }));
-}
-
-/* Lift panel: which floor are we on */
-{
-  const links = $$('.lift a'), spots = { tavola: $('.hero'), noi: $('.us'), camere: $('.rooms'), vista: $('.view') }, order = Object.keys(spots); let q = 0;
-  const now = () => { q = 0; const y = innerHeight * .5; let on = ''; for (const k of order) if (spots[k].getBoundingClientRect().top < y) on = k; if (on === 'tavola' && scrollY < innerHeight * .9) on = ''; links.forEach(a => a.hash === '#' + on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+  const links = $$('.floors a'), spots = { tavola: $('.table'), noi: $('.us'), camere: $('.rooms'), vista: $('.view') }, order = Object.keys(spots); let q = 0;
+  const now = () => { q = 0; const y = innerHeight * .5; let on = $('.stage').classList.contains('in') ? 'tavola' : ''; for (const k of order) if (spots[k].getBoundingClientRect().top < y) on = k; if ($('.land').getBoundingClientRect().top < y) on = ''; links.forEach(a => a.hash === '#' + on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
   addEventListener('scroll', () => { q ||= requestAnimationFrame(now); }, { passive: true }); now();
 }
 
